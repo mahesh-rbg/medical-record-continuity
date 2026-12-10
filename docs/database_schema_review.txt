@@ -1,0 +1,643 @@
+================================================================================
+MEDICAL RECORD CONTINUITY SYSTEM
+DATABASE SCHEMA REVIEW
+================================================================================
+
+--------------------------------------------------------------------------------
+TABLE: doctors
+--------------------------------------------------------------------------------
+Columns: 12
+Primary key: ['id']
+
+Foreign keys:
+
+Unique constraints:
+  uq_doctors_doctor_code: ['doctor_code']
+  uq_doctors_registration_number: ['registration_number']
+
+Check constraints:
+
+Indexes:
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: hospitals
+--------------------------------------------------------------------------------
+Columns: 14
+Primary key: ['id']
+
+Foreign keys:
+
+Unique constraints:
+  uq_hospitals_hospital_code: ['hospital_code']
+  uq_hospitals_registration_number: ['registration_number']
+
+Check constraints:
+
+Indexes:
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: patients
+--------------------------------------------------------------------------------
+Columns: 18
+Primary key: ['id']
+
+Foreign keys:
+
+Unique constraints:
+  uq_patients_dummy_aadhaar: ['dummy_aadhaar']
+  uq_patients_patient_code: ['patient_code']
+
+Check constraints:
+
+Indexes:
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: doctor_hospitals
+--------------------------------------------------------------------------------
+Columns: 8
+Primary key: ['id']
+
+Foreign keys:
+  fk_doctor_hospitals_doctor_id_doctors: ['doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_doctor_hospitals_hospital_id_hospitals: ['hospital_id'] -> ['hospitals.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_doctor_hospitals_doctor_hospital: ['doctor_id', 'hospital_id']
+
+Check constraints:
+
+Indexes:
+  ix_doctor_hospitals_hospital_id: ['hospital_id'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: sessions
+--------------------------------------------------------------------------------
+Columns: 12
+Primary key: ['id']
+
+Foreign keys:
+  fk_sessions_doctor_id_doctors: ['doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_sessions_patient_id_patients: ['patient_id'] -> ['patients.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_sessions_token_hash: ['token_hash']
+
+Check constraints:
+  ck_sessions_valid_session_expiry: expires_at > created_at
+  ck_sessions_valid_session_owner: (role = 'patient' AND patient_id IS NOT NULL AND doctor_id IS NULL) OR (role = 'doctor' AND doctor_id IS NOT NULL AND patient_id IS NULL)
+
+Indexes:
+  ix_sessions_doctor_id: ['doctor_id'] | unique=False
+  ix_sessions_expires_at: ['expires_at'] | unique=False
+  ix_sessions_patient_id: ['patient_id'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: hospital_visits
+--------------------------------------------------------------------------------
+Columns: 13
+Primary key: ['id']
+
+Foreign keys:
+  fk_hospital_visits_doctor_affiliation: ['doctor_id', 'hospital_id'] -> ['doctor_hospitals.doctor_id', 'doctor_hospitals.hospital_id']
+    ON DELETE: None | ON UPDATE: None
+  fk_hospital_visits_doctor_id_doctors: ['doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_hospital_visits_hospital_id_hospitals: ['hospital_id'] -> ['hospitals.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_hospital_visits_patient_id_patients: ['patient_id'] -> ['patients.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_hospital_visits_visit_code: ['visit_code']
+
+Check constraints:
+  ck_hospital_visits_valid_completion_status: (status = 'completed' AND completed_at IS NOT NULL) OR (status != 'completed' AND completed_at IS NULL)
+  ck_hospital_visits_valid_completion_time: completed_at IS NULL OR completed_at >= visit_date
+  ck_hospital_visits_valid_visit_status: status IN ('in_progress', 'completed', 'cancelled')
+  ck_hospital_visits_valid_visit_type: visit_type IN ('outpatient', 'inpatient', 'emergency', 'follow_up')
+
+Indexes:
+  ix_hospital_visits_doctor_id: ['doctor_id'] | unique=False
+  ix_hospital_visits_hospital_id: ['hospital_id'] | unique=False
+  ix_hospital_visits_patient_date: ['patient_id', 'visit_date'] | unique=False
+  ix_hospital_visits_status: ['status'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: otp_verifications
+--------------------------------------------------------------------------------
+Columns: 14
+Primary key: ['id']
+
+Foreign keys:
+  fk_otp_verifications_doctor_id_doctors: ['doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_otp_verifications_patient_id_patients: ['patient_id'] -> ['patients.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_otp_verifications_session_id_sessions: ['session_id'] -> ['sessions.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_otp_verifications_challenge_id: ['challenge_id']
+
+Check constraints:
+  ck_otp_verifications_valid_otp_attempts: attempt_count >= 0 AND max_attempts > 0 AND attempt_count <= max_attempts
+  ck_otp_verifications_valid_otp_expiry: expires_at > created_at
+  ck_otp_verifications_valid_otp_owner: (purpose = 'patient_login' AND patient_id IS NOT NULL AND doctor_id IS NULL AND session_id IS NULL) OR (purpose = 'doctor_login' AND doctor_id IS NOT NULL AND patient_id IS NULL AND session_id IS NULL) OR (purpose = 'patient_access' AND patient_id IS NOT NULL AND doctor_id IS NOT NULL AND session_id IS NOT NULL)
+
+Indexes:
+  ix_otp_verifications_doctor_id: ['doctor_id'] | unique=False
+  ix_otp_verifications_expires_at: ['expires_at'] | unique=False
+  ix_otp_verifications_patient_id: ['patient_id'] | unique=False
+  ix_otp_verifications_session_id: ['session_id'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: follow_ups
+--------------------------------------------------------------------------------
+Columns: 20
+Primary key: ['id']
+
+Foreign keys:
+  fk_follow_ups_completed_visit_id_hospital_visits: ['completed_visit_id'] -> ['hospital_visits.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_follow_ups_recommended_by_doctor_id_doctors: ['recommended_by_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_follow_ups_source_visit_id_hospital_visits: ['source_visit_id'] -> ['hospital_visits.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_follow_ups_target_affiliation: ['target_doctor_id', 'target_hospital_id'] -> ['doctor_hospitals.doctor_id', 'doctor_hospitals.hospital_id']
+    ON DELETE: None | ON UPDATE: None
+  fk_follow_ups_target_doctor_id_doctors: ['target_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_follow_ups_target_hospital_id_hospitals: ['target_hospital_id'] -> ['hospitals.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_follow_ups_follow_up_code: ['follow_up_code']
+
+Check constraints:
+  ck_follow_ups_valid_completed_visit: completed_visit_id IS NULL OR completed_visit_id != source_visit_id
+  ck_follow_ups_valid_follow_up_cancellation: ( status = 'cancelled' AND cancelled_at IS NOT NULL AND cancellation_reason IS NOT NULL ) OR ( status != 'cancelled' AND cancelled_at IS NULL AND cancellation_reason IS NULL )
+  ck_follow_ups_valid_follow_up_completion: ( status = 'completed' AND completed_at IS NOT NULL AND completed_visit_id IS NOT NULL ) OR ( status != 'completed' AND completed_at IS NULL AND completed_visit_id IS NULL )
+  ck_follow_ups_valid_follow_up_due_date: due_at >= recommended_at
+  ck_follow_ups_valid_follow_up_priority: priority IN ('routine', 'urgent')
+  ck_follow_ups_valid_follow_up_status: status IN ( 'pending', 'scheduled', 'completed', 'cancelled' )
+  ck_follow_ups_valid_follow_up_type: follow_up_type IN ( 'treatment_review', 'lab_result_review', 'medication_review', 'post_procedure', 'chronic_care', 'general' )
+  ck_follow_ups_valid_target_affiliation: target_doctor_id IS NULL OR target_hospital_id IS NOT NULL
+
+Indexes:
+  ix_follow_ups_completed_visit_id: ['completed_visit_id'] | unique=False
+  ix_follow_ups_recommended_by_doctor_id: ['recommended_by_doctor_id'] | unique=False
+  ix_follow_ups_source_visit_id: ['source_visit_id'] | unique=False
+  ix_follow_ups_status_due: ['status', 'due_at'] | unique=False
+  ix_follow_ups_target_doctor_id: ['target_doctor_id'] | unique=False
+  ix_follow_ups_target_hospital_id: ['target_hospital_id'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: lab_reports
+--------------------------------------------------------------------------------
+Columns: 26
+Primary key: ['id']
+
+Foreign keys:
+  fk_lab_reports_ordered_by_doctor_id_doctors: ['ordered_by_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_lab_reports_reviewed_by_doctor_id_doctors: ['reviewed_by_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_lab_reports_visit_id_hospital_visits: ['visit_id'] -> ['hospital_visits.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_lab_reports_report_code: ['report_code']
+
+Check constraints:
+  ck_lab_reports_valid_cancellation_state: ( status = 'cancelled' AND cancelled_at IS NOT NULL AND cancellation_reason IS NOT NULL ) OR ( status != 'cancelled' AND cancelled_at IS NULL AND cancellation_reason IS NULL )
+  ck_lab_reports_valid_completion_state: ( status = 'completed' AND reported_at IS NOT NULL AND reviewed_by_doctor_id IS NOT NULL ) OR ( status != 'completed' AND reported_at IS NULL AND reviewed_by_doctor_id IS NULL )
+  ck_lab_reports_valid_lab_priority: priority IN ('routine', 'urgent', 'stat')
+  ck_lab_reports_valid_lab_status: status IN ( 'ordered', 'sample_collected', 'processing', 'completed', 'cancelled' )
+  ck_lab_reports_valid_report_time: reported_at IS NULL OR reported_at >= ordered_at
+  ck_lab_reports_valid_result_flag: result_flag IS NULL OR result_flag IN ( 'normal', 'abnormal', 'critical', 'not_applicable' )
+  ck_lab_reports_valid_sample_time: sample_collected_at IS NULL OR sample_collected_at >= ordered_at
+
+Indexes:
+  ix_lab_reports_ordered_by_doctor_id: ['ordered_by_doctor_id'] | unique=False
+  ix_lab_reports_reviewed_by_doctor_id: ['reviewed_by_doctor_id'] | unique=False
+  ix_lab_reports_status: ['status'] | unique=False
+  ix_lab_reports_visit_ordered: ['visit_id', 'ordered_at'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: medical_records
+--------------------------------------------------------------------------------
+Columns: 23
+Primary key: ['id']
+
+Foreign keys:
+  fk_medical_records_finalized_by_doctor_id_doctors: ['finalized_by_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_medical_records_visit_id_hospital_visits: ['visit_id'] -> ['hospital_visits.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_medical_records_record_code: ['record_code']
+  uq_medical_records_visit_id: ['visit_id']
+
+Check constraints:
+  ck_medical_records_valid_archive_state: (is_archived = 0 AND archived_at IS NULL) OR (is_archived = 1 AND archived_at IS NOT NULL)
+  ck_medical_records_valid_finalization: ( status = 'draft' AND finalized_at IS NULL AND finalized_by_doctor_id IS NULL ) OR ( status IN ('finalized', 'amended') AND finalized_at IS NOT NULL AND finalized_by_doctor_id IS NOT NULL )
+  ck_medical_records_valid_record_status: status IN ('draft', 'finalized', 'amended')
+  ck_medical_records_valid_version_number: version_number >= 1
+
+Indexes:
+  ix_medical_records_finalized_by_doctor_id: ['finalized_by_doctor_id'] | unique=False
+  ix_medical_records_status: ['status'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: patient_access_grants
+--------------------------------------------------------------------------------
+Columns: 12
+Primary key: ['id']
+
+Foreign keys:
+  fk_patient_access_grants_doctor_id_doctors: ['doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_patient_access_grants_hospital_id_hospitals: ['hospital_id'] -> ['hospitals.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_patient_access_grants_otp_verification_id_otp_verifications: ['otp_verification_id'] -> ['otp_verifications.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_patient_access_grants_patient_id_patients: ['patient_id'] -> ['patients.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_patient_access_grants_session_id_sessions: ['session_id'] -> ['sessions.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_patient_access_grants_otp_verification_id: ['otp_verification_id']
+
+Check constraints:
+  ck_patient_access_grants_valid_grant_expiry: expires_at > created_at
+  ck_patient_access_grants_valid_verification_method: verification_method IN ('dob', 'otp')
+  ck_patient_access_grants_valid_verification_reference: (verification_method = 'dob' AND otp_verification_id IS NULL) OR (verification_method = 'otp' AND otp_verification_id IS NOT NULL)
+
+Indexes:
+  ix_patient_access_grants_doctor_patient: ['doctor_id', 'patient_id'] | unique=False
+  ix_patient_access_grants_expires_at: ['expires_at'] | unique=False
+  ix_patient_access_grants_hospital_id: ['hospital_id'] | unique=False
+  ix_patient_access_grants_patient_id: ['patient_id'] | unique=False
+  ix_patient_access_grants_session_id: ['session_id'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: patient_allergies
+--------------------------------------------------------------------------------
+Columns: 13
+Primary key: ['id']
+
+Foreign keys:
+  fk_patient_allergies_patient_id_patients: ['patient_id'] -> ['patients.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_patient_allergies_recorded_by_doctor_id_doctors: ['recorded_by_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_patient_allergies_source_visit_id_hospital_visits: ['source_visit_id'] -> ['hospital_visits.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+
+Check constraints:
+  ck_patient_allergies_valid_allergy_status: status IN ('active', 'inactive', 'entered_in_error')
+  ck_patient_allergies_valid_allergy_type: allergy_type IN ( 'medication', 'food', 'environmental', 'other', 'unknown' )
+  ck_patient_allergies_valid_severity: severity IN ('mild', 'moderate', 'severe', 'unknown')
+
+Indexes:
+  ix_patient_allergies_patient_status: ['patient_id', 'status'] | unique=False
+  ix_patient_allergies_recorded_by_doctor_id: ['recorded_by_doctor_id'] | unique=False
+  ix_patient_allergies_source_visit_id: ['source_visit_id'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: prescriptions
+--------------------------------------------------------------------------------
+Columns: 12
+Primary key: ['id']
+
+Foreign keys:
+  fk_prescriptions_prescribed_by_doctor_id_doctors: ['prescribed_by_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_prescriptions_visit_id_hospital_visits: ['visit_id'] -> ['hospital_visits.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_prescriptions_prescription_code: ['prescription_code']
+
+Check constraints:
+  ck_prescriptions_valid_cancellation_state: ( status = 'cancelled' AND cancelled_at IS NOT NULL AND cancellation_reason IS NOT NULL ) OR ( status != 'cancelled' AND cancelled_at IS NULL AND cancellation_reason IS NULL )
+  ck_prescriptions_valid_issue_state: (status = 'draft' AND issued_at IS NULL) OR (status = 'issued' AND issued_at IS NOT NULL) OR (status = 'cancelled')
+  ck_prescriptions_valid_prescription_status: status IN ('draft', 'issued', 'cancelled')
+
+Indexes:
+  ix_prescriptions_prescribed_by_doctor_id: ['prescribed_by_doctor_id'] | unique=False
+  ix_prescriptions_status: ['status'] | unique=False
+  ix_prescriptions_visit_date: ['visit_id', 'prescription_date'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: referrals
+--------------------------------------------------------------------------------
+Columns: 20
+Primary key: ['id']
+
+Foreign keys:
+  fk_referrals_completed_visit_id_hospital_visits: ['completed_visit_id'] -> ['hospital_visits.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_referrals_referred_by_doctor_id_doctors: ['referred_by_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_referrals_source_visit_id_hospital_visits: ['source_visit_id'] -> ['hospital_visits.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_referrals_target_affiliation: ['target_doctor_id', 'target_hospital_id'] -> ['doctor_hospitals.doctor_id', 'doctor_hospitals.hospital_id']
+    ON DELETE: None | ON UPDATE: None
+  fk_referrals_target_doctor_id_doctors: ['target_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_referrals_target_hospital_id_hospitals: ['target_hospital_id'] -> ['hospitals.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_referrals_referral_code: ['referral_code']
+
+Check constraints:
+  ck_referrals_valid_completed_visit: completed_visit_id IS NULL OR completed_visit_id != source_visit_id
+  ck_referrals_valid_recommended_date: recommended_by IS NULL OR recommended_by >= referred_at
+  ck_referrals_valid_referral_acceptance: status NOT IN ('accepted', 'scheduled', 'completed') OR ( target_doctor_id IS NOT NULL AND target_hospital_id IS NOT NULL AND accepted_at IS NOT NULL )
+  ck_referrals_valid_referral_closure: status NOT IN ('declined', 'cancelled') OR closure_reason IS NOT NULL
+  ck_referrals_valid_referral_completion: ( status = 'completed' AND completed_at IS NOT NULL AND completed_visit_id IS NOT NULL ) OR ( status != 'completed' AND completed_at IS NULL AND completed_visit_id IS NULL )
+  ck_referrals_valid_referral_priority: priority IN ('routine', 'urgent', 'emergency')
+  ck_referrals_valid_referral_status: status IN ( 'pending', 'accepted', 'scheduled', 'completed', 'declined', 'cancelled' )
+  ck_referrals_valid_target_affiliation: target_doctor_id IS NULL OR target_hospital_id IS NOT NULL
+
+Indexes:
+  ix_referrals_completed_visit_id: ['completed_visit_id'] | unique=False
+  ix_referrals_referred_by_doctor_id: ['referred_by_doctor_id'] | unique=False
+  ix_referrals_source_visit_id: ['source_visit_id'] | unique=False
+  ix_referrals_status_priority: ['status', 'priority'] | unique=False
+  ix_referrals_target_hospital_id: ['target_hospital_id'] | unique=False
+  ix_referrals_target_status: ['target_doctor_id', 'status'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: vital_signs
+--------------------------------------------------------------------------------
+Columns: 16
+Primary key: ['id']
+
+Foreign keys:
+  fk_vital_signs_measured_by_doctor_id_doctors: ['measured_by_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_vital_signs_visit_id_hospital_visits: ['visit_id'] -> ['hospital_visits.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+
+Check constraints:
+  ck_vital_signs_valid_blood_glucose: blood_glucose_mg_dl >= 0
+  ck_vital_signs_valid_diastolic_bp: diastolic_bp >= 0
+  ck_vital_signs_valid_height: height_cm > 0
+  ck_vital_signs_valid_pain_score: pain_score BETWEEN 0 AND 10
+  ck_vital_signs_valid_pulse_rate: pulse_rate >= 0
+  ck_vital_signs_valid_respiratory_rate: respiratory_rate >= 0
+  ck_vital_signs_valid_spo2: spo2_percent BETWEEN 0 AND 100
+  ck_vital_signs_valid_systolic_bp: systolic_bp > 0
+  ck_vital_signs_valid_weight: weight_kg > 0
+
+Indexes:
+  ix_vital_signs_measured_by_doctor_id: ['measured_by_doctor_id'] | unique=False
+  ix_vital_signs_visit_measured_at: ['visit_id', 'measured_at'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: appointments
+--------------------------------------------------------------------------------
+Columns: 22
+Primary key: ['id']
+
+Foreign keys:
+  fk_appointments_completed_visit_id_hospital_visits: ['completed_visit_id'] -> ['hospital_visits.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_appointments_doctor_affiliation: ['doctor_id', 'hospital_id'] -> ['doctor_hospitals.doctor_id', 'doctor_hospitals.hospital_id']
+    ON DELETE: None | ON UPDATE: None
+  fk_appointments_doctor_id_doctors: ['doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_appointments_follow_up_id_follow_ups: ['follow_up_id'] -> ['follow_ups.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_appointments_hospital_id_hospitals: ['hospital_id'] -> ['hospitals.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_appointments_patient_id_patients: ['patient_id'] -> ['patients.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_appointments_referral_id_referrals: ['referral_id'] -> ['referrals.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_appointments_scheduled_by_doctor_id_doctors: ['scheduled_by_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_appointments_appointment_code: ['appointment_code']
+  uq_appointments_completed_visit_id: ['completed_visit_id']
+
+Check constraints:
+  ck_appointments_valid_appointment_cancellation: ( status = 'cancelled' AND cancelled_at IS NOT NULL AND cancellation_reason IS NOT NULL ) OR ( status != 'cancelled' AND cancelled_at IS NULL AND cancellation_reason IS NULL )
+  ck_appointments_valid_appointment_completion: ( status = 'completed' AND completed_at IS NOT NULL AND completed_visit_id IS NOT NULL ) OR ( status != 'completed' AND completed_at IS NULL AND completed_visit_id IS NULL )
+  ck_appointments_valid_appointment_source: ( appointment_type = 'referral' AND referral_id IS NOT NULL AND follow_up_id IS NULL ) OR ( appointment_type = 'follow_up' AND follow_up_id IS NOT NULL AND referral_id IS NULL ) OR ( appointment_type = 'consultation' AND referral_id IS NULL AND follow_up_id IS NULL )
+  ck_appointments_valid_appointment_status: status IN ( 'scheduled', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show' )
+  ck_appointments_valid_appointment_time: scheduled_end_at > scheduled_start_at
+  ck_appointments_valid_appointment_type: appointment_type IN ( 'consultation', 'referral', 'follow_up' )
+
+Indexes:
+  ix_appointments_doctor_schedule: ['doctor_id', 'scheduled_start_at'] | unique=False
+  ix_appointments_follow_up_id: ['follow_up_id'] | unique=False
+  ix_appointments_hospital_id: ['hospital_id'] | unique=False
+  ix_appointments_patient_schedule: ['patient_id', 'scheduled_start_at'] | unique=False
+  ix_appointments_referral_id: ['referral_id'] | unique=False
+  ix_appointments_scheduled_by_doctor_id: ['scheduled_by_doctor_id'] | unique=False
+  ix_appointments_status_schedule: ['status', 'scheduled_start_at'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: audit_logs
+--------------------------------------------------------------------------------
+Columns: 18
+Primary key: ['id']
+
+Foreign keys:
+  fk_audit_logs_access_grant_id_patient_access_grants: ['access_grant_id'] -> ['patient_access_grants.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_audit_logs_actor_doctor_id_doctors: ['actor_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_audit_logs_actor_patient_id_patients: ['actor_patient_id'] -> ['patients.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_audit_logs_hospital_id_hospitals: ['hospital_id'] -> ['hospitals.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_audit_logs_session_id_sessions: ['session_id'] -> ['sessions.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_audit_logs_target_patient_id_patients: ['target_patient_id'] -> ['patients.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+
+Check constraints:
+  ck_audit_logs_valid_audit_actor: ( actor_type = 'patient' AND actor_patient_id IS NOT NULL AND actor_doctor_id IS NULL ) OR ( actor_type = 'doctor' AND actor_doctor_id IS NOT NULL AND actor_patient_id IS NULL ) OR ( actor_type IN ('system', 'anonymous') AND actor_patient_id IS NULL AND actor_doctor_id IS NULL )
+  ck_audit_logs_valid_audit_outcome: outcome IN ( 'success', 'failure', 'denied' )
+
+Indexes:
+  ix_audit_logs_access_grant_id: ['access_grant_id'] | unique=False
+  ix_audit_logs_action_created: ['action', 'created_at'] | unique=False
+  ix_audit_logs_actor_patient_id: ['actor_patient_id'] | unique=False
+  ix_audit_logs_doctor_created: ['actor_doctor_id', 'created_at'] | unique=False
+  ix_audit_logs_hospital_id: ['hospital_id'] | unique=False
+  ix_audit_logs_patient_created: ['target_patient_id', 'created_at'] | unique=False
+  ix_audit_logs_request_id: ['request_id'] | unique=False
+  ix_audit_logs_resource: ['resource_type', 'resource_id'] | unique=False
+  ix_audit_logs_session_id: ['session_id'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: medical_documents
+--------------------------------------------------------------------------------
+Columns: 22
+Primary key: ['id']
+
+Foreign keys:
+  fk_medical_documents_lab_report_id_lab_reports: ['lab_report_id'] -> ['lab_reports.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_medical_documents_medical_record_id_medical_records: ['medical_record_id'] -> ['medical_records.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_medical_documents_prescription_id_prescriptions: ['prescription_id'] -> ['prescriptions.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_medical_documents_uploaded_by_doctor_id_doctors: ['uploaded_by_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_medical_documents_visit_id_hospital_visits: ['visit_id'] -> ['hospital_visits.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_medical_documents_document_code: ['document_code']
+  uq_medical_documents_storage_path: ['storage_path']
+  uq_medical_documents_stored_filename: ['stored_filename']
+
+Check constraints:
+  ck_medical_documents_valid_archive_state: (is_archived = 0 AND archived_at IS NULL) OR (is_archived = 1 AND archived_at IS NOT NULL)
+  ck_medical_documents_valid_document_type: document_type IN ( 'medical_report', 'lab_report', 'prescription', 'diagnostic_image', 'discharge_summary', 'referral_letter', 'other' )
+  ck_medical_documents_valid_file_size: file_size_bytes > 0
+
+Indexes:
+  ix_medical_documents_lab_report_id: ['lab_report_id'] | unique=False
+  ix_medical_documents_medical_record_id: ['medical_record_id'] | unique=False
+  ix_medical_documents_prescription_id: ['prescription_id'] | unique=False
+  ix_medical_documents_uploaded_at: ['uploaded_at'] | unique=False
+  ix_medical_documents_uploaded_by_doctor_id: ['uploaded_by_doctor_id'] | unique=False
+  ix_medical_documents_visit_type: ['visit_id', 'document_type'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: prescription_items
+--------------------------------------------------------------------------------
+Columns: 18
+Primary key: ['id']
+
+Foreign keys:
+  fk_prescription_items_prescription_id_prescriptions: ['prescription_id'] -> ['prescriptions.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_prescription_items_prescription_line: ['prescription_id', 'line_number']
+
+Check constraints:
+  ck_prescription_items_valid_duration: duration_days IS NULL OR duration_days > 0
+  ck_prescription_items_valid_line_number: line_number >= 1
+  ck_prescription_items_valid_medication_dates: end_date IS NULL OR start_date IS NULL OR end_date >= start_date
+  ck_prescription_items_valid_quantity: quantity IS NULL OR quantity > 0
+
+Indexes:
+
+MySQL DDL compilation: PASSED
+
+--------------------------------------------------------------------------------
+TABLE: record_versions
+--------------------------------------------------------------------------------
+Columns: 9
+Primary key: ['id']
+
+Foreign keys:
+  fk_record_versions_changed_by_doctor_id_doctors: ['changed_by_doctor_id'] -> ['doctors.id']
+    ON DELETE: None | ON UPDATE: None
+  fk_record_versions_medical_record_id_medical_records: ['medical_record_id'] -> ['medical_records.id']
+    ON DELETE: None | ON UPDATE: None
+
+Unique constraints:
+  uq_record_versions_record_version: ['medical_record_id', 'version_number']
+
+Check constraints:
+  ck_record_versions_valid_change_type: change_type IN ( 'created', 'updated', 'finalized', 'amended', 'archived', 'restored' )
+  ck_record_versions_valid_version_number: version_number >= 1
+
+Indexes:
+  ix_record_versions_changed_by_doctor_id: ['changed_by_doctor_id'] | unique=False
+  ix_record_versions_record_created: ['medical_record_id', 'created_at'] | unique=False
+
+MySQL DDL compilation: PASSED
+
+================================================================================
+SCHEMA SUMMARY
+================================================================================
+Total tables: 20
+Total columns: 322
+Primary keys: 20
+Foreign-key constraints: 62
+Unique constraints: 24
+Check constraints: 71
+Explicit indexes: 67
+Warnings: 0
+Errors: 0
+
+================================================================================
+COMPATIBILITY WARNINGS
+================================================================================
+No compatibility warnings detected.
+
+================================================================================
+SCHEMA ERRORS
+================================================================================
+No schema compilation errors detected.
+
+================================================================================
+CURRENT MYSQL DATABASE
+================================================================================
+Existing tables: []
+Existing table count: 0
+
+================================================================================
+SCHEMA REVIEW PASSED
+================================================================================
