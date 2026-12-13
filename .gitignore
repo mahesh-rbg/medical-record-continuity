@@ -33,3 +33,8 @@ htmlcov/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Temporary development artifacts
+*.bak
+patch_phase*.py
+phase*_review.txt

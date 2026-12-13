@@ -207,6 +207,3 @@ appointment manual tests completed.
 
 
 Final system integration verification remains pending.
-
-
-
