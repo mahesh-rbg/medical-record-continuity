@@ -1,140 +1,272 @@
 
-import { useState } from "react";
+import { useCallback } from "react"
 
 import {
-  Building2,
+  UserRoundPlus,
   ShieldCheck,
-  UserRoundSearch,
-  ClipboardPlus,
-  FileText,
-  ArrowRightLeft,
-  CalendarDays,
-  ClipboardCheck,
-} from "lucide-react";
+  Users,
+  ArrowRight,
+  RefreshCw,
+} from "lucide-react"
 
-import { DashboardLayout } from "@/layouts/DashboardLayout";
-import { useAuth } from "@/context/auth-context";
+import { Link } from "react-router-dom"
 
-const modules = [
-  { name: "Verify patient", icon: UserRoundSearch },
-  { name: "Create hospital visit", icon: ClipboardPlus },
-  { name: "Medical history", icon: FileText },
-  { name: "Referrals", icon: ArrowRightLeft },
-  { name: "Appointments", icon: CalendarDays },
-  { name: "Follow-ups", icon: ClipboardCheck },
-];
+import { useAuth } from "@/context/auth-context"
 
-export function DoctorDashboard() {
-  const { session, hospitals } = useAuth();
+import { useDoctor } from "@/context/doctor-context"
 
-  const [hospitalId, setHospitalId] =
-    useState<number | null>(null);
+import { doctorApi } from "@/api/doctor"
 
-  const selectedHospital = hospitals.find(
-    (hospital) =>
-      hospital.hospital_id === hospitalId,
-  );
+import {
+  usePatientData,
+} from "@/hooks/use-patient-data"
+
+import {
+  RequireHospital,
+} from "@/components/doctor/RequireHospital"
+
+import {
+  DoctorDashboardStats,
+} from "@/components/doctor/DoctorDashboardStats"
+
+import {
+  ActivePatientCard,
+} from "@/components/doctor/ActivePatientCard"
+
+import {
+  LoadingState,
+} from "@/components/shared/LoadingState"
+
+import {
+  ErrorState,
+} from "@/components/shared/ErrorState"
+
+import {
+  EmptyState,
+} from "@/components/shared/EmptyState"
+
+import {
+  formatDateTime,
+} from "@/utils/formatters"
+
+
+const quickActions = [
+  {
+    title: "Register patient",
+    description:
+      "Create a new fictional patient identity.",
+    path: "/doctor/register-patient",
+    icon: UserRoundPlus,
+  },
+  {
+    title: "Verify patient",
+    description:
+      "Obtain temporary access using DOB or OTP.",
+    path: "/doctor/verify-patient",
+    icon: ShieldCheck,
+  },
+  {
+    title: "Active patients",
+    description:
+      "Manage existing patient access grants.",
+    path: "/doctor/active-patients",
+    icon: Users,
+  },
+]
+
+
+function DashboardContent({
+  hospitalId,
+}: {
+  hospitalId: number
+}) {
+  const loadDashboard = useCallback(
+    (signal: AbortSignal) =>
+      doctorApi.getDashboard(
+        hospitalId,
+        signal,
+      ),
+    [hospitalId],
+  )
+
+  const loadActivePatients = useCallback(
+    (signal: AbortSignal) =>
+      doctorApi.getActivePatients(
+        hospitalId,
+        signal,
+      ),
+    [hospitalId],
+  )
+
+  const dashboard =
+    usePatientData(loadDashboard)
+
+  const activePatients =
+    usePatientData(loadActivePatients)
+
+  function refreshDashboard() {
+    dashboard.reload()
+    activePatients.reload()
+  }
 
   return (
-    <DashboardLayout>
-      <h2 className="text-3xl font-bold">
-        Doctor dashboard
-      </h2>
+    <div className="space-y-6">
 
-      <p className="mt-2 text-slate-600">
-        Welcome, {session.doctor?.full_name}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">
+            Hospital overview
+          </h2>
 
-      <div className="my-6 grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border bg-white p-6">
-          <p className="text-sm text-slate-500">
-            Doctor ID
-          </p>
-
-          <p className="mt-1 text-xl font-semibold">
-            {session.doctor?.doctor_code}
-          </p>
-
-          <p className="mt-2 text-sm text-slate-600">
-            {session.doctor?.specialization}
-          </p>
-
-          <div className="mt-3 flex items-center gap-2 text-sm text-emerald-600">
-            <ShieldCheck className="size-4" />
-            Verified doctor
-          </div>
-        </div>
-
-        <div className="rounded-xl border bg-white p-6">
-          <div className="mb-3 flex items-center gap-2">
-            <Building2 className="size-5 text-emerald-600" />
-
-            <h3 className="font-semibold">
-              Select hospital
-            </h3>
-          </div>
-
-          <label
-            htmlFor="hospital"
-            className="sr-only"
-          >
-            Authorized hospital
-          </label>
-
-          <select
-            id="hospital"
-            value={
-              selectedHospital?.hospital_id ?? ""
-            }
-            onChange={(event) =>
-              setHospitalId(
-                event.target.value
-                  ? Number(event.target.value)
-                  : null,
-              )
-            }
-            className="w-full rounded-lg border bg-white p-3 text-sm"
-          >
-            <option value="">
-              Choose authorized hospital
-            </option>
-
-            {hospitals.map((hospital) => (
-              <option
-                key={hospital.hospital_id}
-                value={hospital.hospital_id}
-              >
-                {hospital.hospital_name}
-              </option>
-            ))}
-          </select>
-
-          <p className="mt-3 text-sm text-slate-500">
-            {selectedHospital
-              ? `Selected: ${selectedHospital.hospital_name}`
-              : "Select a hospital before verifying patients."}
-          </p>
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {modules.map(({ name, icon: Icon }) => (
-          <div
-            key={name}
-            className="rounded-xl border bg-white p-6"
-          >
-            <Icon className="mb-4 size-8 text-emerald-600" />
-
-            <h3 className="font-semibold">
-              {name}
-            </h3>
-
-            <p className="mt-2 text-xs text-slate-500">
-              Module pending implementation
+          {dashboard.data && (
+            <p className="mt-1 text-sm text-slate-500">
+              {dashboard.data.hospital.hospital_name}
             </p>
-          </div>
-        ))}
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={refreshDashboard}
+          disabled={
+            dashboard.loading ||
+            activePatients.loading
+          }
+          className="inline-flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100 disabled:opacity-50"
+        >
+          <RefreshCw className="size-4" />
+          Refresh
+        </button>
       </div>
-    </DashboardLayout>
-  );
+
+      {dashboard.loading ? (
+        <LoadingState />
+      ) : dashboard.error ? (
+        <ErrorState
+          message={dashboard.error}
+          onRetry={dashboard.reload}
+        />
+      ) : dashboard.data ? (
+        <>
+          <DoctorDashboardStats
+            counts={dashboard.data.counts}
+          />
+
+          <p className="text-right text-xs text-slate-500">
+            Last updated:{" "}
+            {formatDateTime(
+              dashboard.data.generated_at,
+            )}
+          </p>
+        </>
+      ) : null}
+
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold">
+          Quick actions
+        </h2>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          {quickActions.map((action) => {
+            const Icon = action.icon
+
+            return (
+              <Link
+                key={action.path}
+                to={action.path}
+                className="group rounded-xl border bg-white p-5 shadow-sm transition-colors hover:border-teal-400"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="rounded-xl bg-teal-50 p-3">
+                    <Icon className="size-6 text-teal-700" />
+                  </div>
+
+                  <ArrowRight className="size-4 text-slate-400 group-hover:text-teal-700" />
+                </div>
+
+                <h3 className="mt-4 font-semibold">
+                  {action.title}
+                </h3>
+
+                <p className="mt-2 text-sm text-slate-500">
+                  {action.description}
+                </p>
+              </Link>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">
+            Active patient access
+          </h2>
+
+          <Link
+            to="/doctor/active-patients"
+            className="text-sm font-medium text-teal-700 hover:underline"
+          >
+            View all
+          </Link>
+        </div>
+
+        {activePatients.loading ? (
+          <LoadingState />
+        ) : activePatients.error ? (
+          <ErrorState
+            message={activePatients.error}
+            onRetry={activePatients.reload}
+          />
+        ) : !activePatients.data?.length ? (
+          <EmptyState
+            title="No active patient access"
+            message="Verify a patient to access their medical history."
+          />
+        ) : (
+          <div className="grid gap-4 xl:grid-cols-2">
+            {activePatients.data
+              .slice(0, 4)
+              .map((patient) => (
+                <ActivePatientCard
+                  key={patient.grant_id}
+                  patient={patient}
+                />
+              ))}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+
+export function DoctorDashboard() {
+  const { session } = useAuth()
+
+  const { hospitalId } = useDoctor()
+
+  return (
+    <div className="space-y-6">
+
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">
+          Doctor dashboard
+        </h1>
+
+        <p className="mt-1 text-sm text-slate-500">
+          Welcome, {session.doctor?.full_name}
+        </p>
+      </div>
+
+      <RequireHospital>
+        {hospitalId !== null && (
+          <DashboardContent
+            key={hospitalId}
+            hospitalId={hospitalId}
+          />
+        )}
+      </RequireHospital>
+    </div>
+  )
 }

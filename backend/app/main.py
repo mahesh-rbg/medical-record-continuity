@@ -38,6 +38,16 @@ from app.routers.patient_care import (
     router as patient_care_router,
 )
 
+from app.routers.doctor import router as doctor_router
+
+from app.routers.patient_registration import (
+    router as patient_registration_router,
+)
+
+from app.routers.patient_workspace import (
+    router as patient_workspace_router,
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +79,10 @@ app.include_router(revocation_router)
 app.include_router(patient_router)
 app.include_router(patient_clinical_router)
 app.include_router(patient_care_router)
+app.include_router(doctor_router)
+app.include_router(patient_registration_router)
+app.include_router(patient_workspace_router)
+
 @app.get("/")
 def root():
     return {

@@ -293,9 +293,32 @@ def update_session_activity(
     db.flush()
 
 
+def lock_session(
+    db: DBSession,
+    session: Session,
+) -> Session:
+
+    locked_session = db.scalar(
+        select(Session)
+        .where(Session.id == session.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+    if locked_session is None:
+        raise InvalidIdentityError(
+            "Session does not exist."
+        )
+
+    return locked_session
+
+
+
 # ==========================================
 # Session revocation
 # ==========================================
+
+
 
 def revoke_session(
     db: DBSession,
@@ -304,13 +327,20 @@ def revoke_session(
     reason: str = "User logout",
 ) -> None:
 
-    now = utc_now()
+    # Acquire the session row lock before revocation.
+    session = lock_session(db, session)
 
+    # Match the existing MySQL DATETIME precision.
+    now = utc_now().replace(microsecond=0)
+
+    # Preserve the original revocation timestamp.
     if session.revoked_at is None:
         session.revoked_at = now
 
     db.flush()
 
+    # Revoke all remaining patient access grants
+    # associated with this session.
     statement = (
         update(PatientAccessGrant)
         .where(
@@ -324,4 +354,5 @@ def revoke_session(
     )
 
     db.execute(statement)
+
     db.flush()

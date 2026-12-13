@@ -17,6 +17,11 @@ import { DoctorLogin } from "@/pages/auth/DoctorLogin"
 
 import { LoadingState } from "@/components/shared/LoadingState"
 
+
+// ==================================================
+// PATIENT PORTAL
+// ==================================================
+
 const PatientDashboardLayout = lazy(
   () => import("@/layouts/PatientDashboardLayout"),
 )
@@ -73,6 +78,15 @@ const AccessHistory = lazy(
   () => import("@/pages/patient/AccessHistory"),
 )
 
+
+// ==================================================
+// DOCTOR PORTAL
+// ==================================================
+
+const DoctorDashboardLayout = lazy(
+  () => import("@/layouts/DoctorDashboardLayout"),
+)
+
 const DoctorDashboard = lazy(
   () =>
     import("@/pages/doctor/DoctorDashboard").then(
@@ -81,6 +95,34 @@ const DoctorDashboard = lazy(
       }),
     ),
 )
+
+const DoctorProfile = lazy(
+  () => import("@/pages/doctor/DoctorProfile"),
+)
+
+const ActivePatients = lazy(
+  () => import("@/pages/doctor/ActivePatients"),
+)
+
+const RegisterPatient = lazy(
+  () => import("@/pages/doctor/RegisterPatient"),
+)
+
+const VerifyPatient = lazy(
+  () => import("@/pages/doctor/VerifyPatient"),
+)
+
+const PatientWorkspace = lazy(
+  () =>
+    import(
+      "@/pages/doctor/workspace/PatientWorkspace"
+    ),
+)
+
+
+// ==================================================
+// APPLICATION ROUTES
+// ==================================================
 
 export default function App() {
   return (
@@ -92,7 +134,13 @@ export default function App() {
           }
         >
           <Routes>
-            <Route path="/" element={<HomePage />} />
+
+            {/* PUBLIC ROUTES */}
+
+            <Route
+              path="/"
+              element={<HomePage />}
+            />
 
             <Route
               path="/patient/login"
@@ -104,6 +152,9 @@ export default function App() {
               element={<DoctorLogin />}
             />
 
+
+            {/* PATIENT PORTAL */}
+
             <Route
               element={<ProtectedRoute role="patient" />}
             >
@@ -113,7 +164,9 @@ export default function App() {
               >
                 <Route
                   index
-                  element={<Navigate to="dashboard" replace />}
+                  element={
+                    <Navigate to="dashboard" replace />
+                  }
                 />
 
                 <Route
@@ -184,25 +237,82 @@ export default function App() {
                 <Route
                   path="*"
                   element={
-                    <Navigate to="/patient/dashboard" replace />
+                    <Navigate
+                      to="/patient/dashboard"
+                      replace
+                    />
                   }
                 />
               </Route>
             </Route>
 
+
+            {/* DOCTOR PORTAL */}
+
             <Route
               element={<ProtectedRoute role="doctor" />}
             >
               <Route
-                path="/doctor/dashboard"
-                element={<DoctorDashboard />}
-              />
+                path="/doctor"
+                element={<DoctorDashboardLayout />}
+              >
+                <Route
+                  index
+                  element={
+                    <Navigate to="dashboard" replace />
+                  }
+                />
+
+                <Route
+                  path="dashboard"
+                  element={<DoctorDashboard />}
+                />
+
+                <Route
+                  path="profile"
+                  element={<DoctorProfile />}
+                />
+
+                <Route
+                  path="active-patients"
+                  element={<ActivePatients />}
+                />
+
+                <Route
+                  path="register-patient"
+                  element={<RegisterPatient />}
+                />
+
+                <Route
+                  path="verify-patient"
+                  element={<VerifyPatient />}
+                />
+
+                <Route
+                  path="workspace/:grantId/*"
+                  element={<PatientWorkspace />}
+                />
+
+                <Route
+                  path="*"
+                  element={
+                    <Navigate
+                      to="/doctor/dashboard"
+                      replace
+                    />
+                  }
+                />
+              </Route>
             </Route>
+
+
+            {/* FALLBACK */}
 
             <Route
               path="*"
               element={<Navigate to="/" replace />}
             />
+
           </Routes>
         </Suspense>
       </AuthProvider>
