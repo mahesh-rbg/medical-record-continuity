@@ -203,7 +203,10 @@ class ClinicalFollowUpResponse(FollowUpResponse):
     allowed_actions: list[str]
 
 
-def referral_actions(item, context):
+def referral_actions(db, item, context):
+    if has_active_appointment(db, Referral, item):
+        return []
+
     actions = []
 
     if is_target(item, context):
@@ -222,7 +225,10 @@ def referral_actions(item, context):
     return actions
 
 
-def follow_up_actions(item, context):
+def follow_up_actions(db, item, context):
+    if has_active_appointment(db, FollowUp, item):
+        return []
+
     actions = []
 
     if item.status in ("pending", "scheduled"):
@@ -235,11 +241,11 @@ def follow_up_actions(item, context):
     return actions
 
 
-def referral_response(item, context):
+def referral_response(db, item, context):
     return build_response(
         ClinicalReferralResponse,
         item,
-        allowed_actions=referral_actions(item, context),
+        allowed_actions=referral_actions(db, item, context),
         source_visit_code=item.source_visit.visit_code,
         referred_by_doctor_name=(
             item.referred_by_doctor.full_name
@@ -256,11 +262,11 @@ def referral_response(item, context):
     )
 
 
-def follow_up_response(item, context):
+def follow_up_response(db, item, context):
     return build_response(
         ClinicalFollowUpResponse,
         item,
-        allowed_actions=follow_up_actions(item, context),
+        allowed_actions=follow_up_actions(db, item, context),
         source_visit_code=item.source_visit.visit_code,
         recommended_by_doctor_name=(
             item.recommended_by_doctor.full_name
@@ -361,14 +367,17 @@ def completion_visit(db, context, item, code):
     return visit
 
 
-def ensure_no_active_appointment(db, model, item):
-    field = (
-        Appointment.referral_id
-        if model is Referral
-        else Appointment.follow_up_id
-    )
+def has_active_appointment(
+    db, model, item, *, lock=False
+):
+    if model is Referral:
+        field = Appointment.referral_id
+    elif model is FollowUp:
+        field = Appointment.follow_up_id
+    else:
+        raise ValueError("Unsupported care coordination model.")
 
-    active = db.scalar(
+    statement = (
         select(Appointment.id)
         .where(
             field == item.id,
@@ -377,13 +386,22 @@ def ensure_no_active_appointment(db, model, item):
             ),
         )
         .limit(1)
-        .with_for_update()
     )
 
-    if active is not None:
+    if lock:
+        statement = statement.with_for_update()
+
+    return db.scalar(statement) is not None
+
+
+def ensure_no_active_appointment(db, model, item):
+    if has_active_appointment(
+        db, model, item, lock=True
+    ):
         raise ClinicalVisitConflict(
             "Resolve the linked active appointment first."
         )
+
 
 
 @router.get(
@@ -498,7 +516,7 @@ def create_referral(
         db.add(item)
         db.flush()
 
-        return referral_response(item, context), item.id
+        return referral_response(db, item, context), item.id
 
     return transaction(
         db, request, response, context,
@@ -536,7 +554,7 @@ def list_referrals(
         ).all()
 
         return [
-            referral_response(item, context) for item in items
+            referral_response(db, item, context) for item in items
         ], None
 
     return transaction(
@@ -642,7 +660,7 @@ def transition_referral(
         item.updated_at = now
         db.flush()
 
-        return referral_response(item, context), item.id
+        return referral_response(db, item, context), item.id
 
     actions = {
         "accept": AuditAction.REFERRAL_ACCEPTED,
@@ -708,7 +726,7 @@ def create_follow_up(
         db.add(item)
         db.flush()
 
-        return follow_up_response(item, context), item.id
+        return follow_up_response(db, item, context), item.id
 
     return transaction(
         db, request, response, context,
@@ -746,7 +764,7 @@ def list_follow_ups(
         ).all()
 
         return [
-            follow_up_response(item, context) for item in items
+            follow_up_response(db, item, context) for item in items
         ], None
 
     return transaction(
@@ -816,7 +834,7 @@ def transition_follow_up(
         item.updated_at = now
         db.flush()
 
-        return follow_up_response(item, context), item.id
+        return follow_up_response(db, item, context), item.id
 
     action = (
         AuditAction.FOLLOW_UP_CANCELLED
