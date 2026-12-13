@@ -9,6 +9,24 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import settings
 from app.database.session import engine
 
+from app.routers.patient_auth import (
+    router as patient_auth_router,
+)
+
+from app.routers.doctor_auth import (
+    router as doctor_auth_router,
+)
+
+from app.routers.session_auth import (
+    router as session_auth_router,
+)
+
+
+from app.routers.patient_access import (
+    router as patient_access_router,
+)
+
+from app.routers.revocation import router as revocation_router
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +50,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(patient_auth_router)
+app.include_router(doctor_auth_router)
+app.include_router(session_auth_router)
+app.include_router(patient_access_router)
+app.include_router(revocation_router)
 
 @app.get("/")
 def root():

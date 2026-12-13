@@ -24,15 +24,22 @@ class OTPVerification(PrimaryKeyMixin, CreatedAtMixin, Base):
             "(purpose = 'patient_login' "
             "AND patient_id IS NOT NULL "
             "AND doctor_id IS NULL "
-            "AND session_id IS NULL) OR "
+            "AND session_id IS NULL "
+            "AND hospital_id IS NULL "
+            "AND access_reason IS NULL) OR "
             "(purpose = 'doctor_login' "
             "AND doctor_id IS NOT NULL "
             "AND patient_id IS NULL "
-            "AND session_id IS NULL) OR "
+            "AND session_id IS NULL "
+            "AND hospital_id IS NULL "
+            "AND access_reason IS NULL) OR "
             "(purpose = 'patient_access' "
             "AND patient_id IS NOT NULL "
             "AND doctor_id IS NOT NULL "
-            "AND session_id IS NOT NULL)",
+            "AND session_id IS NOT NULL "
+            "AND hospital_id IS NOT NULL "
+            "AND access_reason IS NOT NULL "
+            "AND CHAR_LENGTH(TRIM(access_reason)) >= 5)",
             name="valid_otp_owner",
         ),
         CheckConstraint(
@@ -47,6 +54,7 @@ class OTPVerification(PrimaryKeyMixin, CreatedAtMixin, Base):
         Index("ix_otp_verifications_patient_id", "patient_id"),
         Index("ix_otp_verifications_doctor_id", "doctor_id"),
         Index("ix_otp_verifications_session_id", "session_id"),
+        Index("ix_otp_verifications_hospital_id", "hospital_id"),
         Index("ix_otp_verifications_expires_at", "expires_at"),
     )
 
@@ -81,6 +89,17 @@ class OTPVerification(PrimaryKeyMixin, CreatedAtMixin, Base):
     session_id: Mapped[int | None] = mapped_column(
         BigInteger,
         ForeignKey("sessions.id"),
+        nullable=True,
+    )
+
+    hospital_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("hospitals.id"),
+        nullable=True,
+    )
+
+    access_reason: Mapped[str | None] = mapped_column(
+        String(500),
         nullable=True,
     )
 
@@ -121,3 +140,5 @@ class OTPVerification(PrimaryKeyMixin, CreatedAtMixin, Base):
     doctor = relationship("Doctor")
 
     session = relationship("Session")
+
+    hospital = relationship("Hospital")

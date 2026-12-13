@@ -1,38 +1,71 @@
 
-import { HeartPulse } from 'lucide-react'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+
+import { AuthProvider } from "@/context/AuthProvider";
+import { ProtectedRoute } from "@/routes/ProtectedRoute";
+
+import { HomePage } from "@/pages/HomePage";
+import { PatientLogin } from "@/pages/auth/PatientLogin";
+import { DoctorLogin } from "@/pages/auth/DoctorLogin";
+
+import { PatientDashboard } from "@/pages/patient/PatientDashboard";
+import { DoctorDashboard } from "@/pages/doctor/DoctorDashboard";
 
 function App() {
   return (
-    <main className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
-      <div className="max-w-xl w-full rounded-2xl bg-white p-10 shadow-lg text-center">
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route
+            path="/"
+            element={<HomePage />}
+          />
 
-        <HeartPulse className="mx-auto mb-5 h-16 w-16 text-blue-600" />
+          <Route
+            path="/patient/login"
+            element={<PatientLogin />}
+          />
 
-        <h1 className="text-3xl font-bold text-slate-900">
-          Medical Record Continuity System
-        </h1>
+          <Route
+            path="/doctor/login"
+            element={<DoctorLogin />}
+          />
 
-        <p className="mt-4 text-slate-600">
-          Patient Referral and Healthcare Management
-        </p>
+          <Route
+            element={
+              <ProtectedRoute role="patient" />
+            }
+          >
+            <Route
+              path="/patient/dashboard"
+              element={<PatientDashboard />}
+            />
+          </Route>
 
-        <div className="mt-6 rounded-lg bg-green-100 p-4 text-green-700">
-          Frontend and Tailwind CSS are working successfully!
-        </div>
+          <Route
+            element={
+              <ProtectedRoute role="doctor" />
+            }
+          >
+            <Route
+              path="/doctor/dashboard"
+              element={<DoctorDashboard />}
+            />
+          </Route>
 
-        <div className="mt-6 grid grid-cols-2 gap-4">
-          <button className="rounded-lg bg-blue-600 px-4 py-3 font-medium text-white">
-            Patient Login
-          </button>
-
-          <button className="rounded-lg bg-emerald-600 px-4 py-3 font-medium text-white">
-            Doctor Login
-          </button>
-        </div>
-
-      </div>
-    </main>
-  )
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;

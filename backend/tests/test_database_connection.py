@@ -17,7 +17,7 @@ def test_database_name(db_session: Session) -> None:
         text("SELECT DATABASE()")
     ).scalar_one()
 
-    assert database_name == "medical_record_continuity"
+    assert database_name == "medical_record_continuity_test"
 
 
 def test_application_table_count(db_session: Session) -> None:
@@ -74,7 +74,7 @@ def test_alembic_revision(db_session: Session) -> None:
         text("SELECT version_num FROM alembic_version")
     ).scalar_one()
 
-    assert revision == "62bbca3388a8"
+    assert revision == "d511a16cfbd4"
 
 
 def test_application_column_count(db_session: Session) -> None:
@@ -91,4 +91,4 @@ def test_application_column_count(db_session: Session) -> None:
         for table in tables
     )
 
-    assert column_count == 322
+    assert column_count == 324

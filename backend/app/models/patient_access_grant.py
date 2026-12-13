@@ -97,9 +97,9 @@ class PatientAccessGrant(PrimaryKeyMixin, CreatedAtMixin, Base):
     )
 
     access_reason: Mapped[str] = mapped_column(
-        String(255),
-        nullable=False,
-    )
+    String(500),
+    nullable=False,
+)
 
     expires_at: Mapped[datetime] = mapped_column(
         DateTime,

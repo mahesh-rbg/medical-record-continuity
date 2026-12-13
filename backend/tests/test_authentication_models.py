@@ -91,6 +91,8 @@ def build_otp(**overrides) -> OTPVerification:
         "patient_id": None,
         "doctor_id": None,
         "session_id": None,
+        "hospital_id": None,
+        "access_reason": None,
         "attempt_count": 0,
         "max_attempts": 5,
         "created_at": now,
@@ -157,6 +159,8 @@ def create_access_otp(db, context):
             patient_id=context["patient"].id,
             doctor_id=context["doctor"].id,
             session_id=context["session"].id,
+            hospital_id=context["hospital"].id,
+            access_reason="Fictional consultation",
             verified_at=now,
             consumed_at=now,
         ),
@@ -348,7 +352,10 @@ def test_create_patient_access_otp(
     assert otp.id is not None
     assert otp.purpose == "patient_access"
     assert otp.session_id == access_context["session"].id
-
+    assert otp.patient_id == access_context["patient"].id
+    assert otp.doctor_id == access_context["doctor"].id
+    assert otp.hospital_id == access_context["hospital"].id
+    assert otp.access_reason == "Fictional consultation"
 
 def test_duplicate_otp_challenge(db_session):
     patient = create_patient(db_session)
@@ -641,3 +648,134 @@ def test_revoke_patient_access_grant(
 
     assert grant.revoked_at is not None
     assert grant.revocation_reason == "Consultation completed"
+
+
+# ==================================================
+# PATIENT ACCESS OTP CONTEXT TESTS
+# ==================================================
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"hospital_id": None},
+        {"access_reason": None},
+        {"access_reason": ""},
+        {"access_reason": "abc"},
+        {"access_reason": "     "},
+    ],
+)
+def test_patient_access_otp_requires_context(
+    db_session,
+    access_context,
+    overrides,
+):
+    values = {
+        "purpose": "patient_access",
+        "patient_id": access_context["patient"].id,
+        "doctor_id": access_context["doctor"].id,
+        "session_id": access_context["session"].id,
+        "hospital_id": access_context["hospital"].id,
+        "access_reason": "Fictional consultation",
+    }
+
+    values.update(overrides)
+
+    otp = build_otp(**values)
+
+    assert_rejected(
+        db_session,
+        otp,
+        3819,
+        "ck_otp_verifications_valid_otp_owner",
+    )
+
+
+@pytest.mark.parametrize(
+    "purpose",
+    ["patient_login", "doctor_login"],
+)
+@pytest.mark.parametrize(
+    "context_field",
+    ["hospital_id", "access_reason"],
+)
+def test_login_otp_rejects_access_context(
+    db_session,
+    access_context,
+    purpose,
+    context_field,
+):
+    values = {
+        "purpose": purpose,
+        "patient_id": None,
+        "doctor_id": None,
+    }
+
+    if purpose == "patient_login":
+        values["patient_id"] = access_context["patient"].id
+
+    else:
+        values["doctor_id"] = access_context["doctor"].id
+
+    if context_field == "hospital_id":
+        values["hospital_id"] = access_context["hospital"].id
+
+    else:
+        values["access_reason"] = "Fictional consultation"
+
+    otp = build_otp(**values)
+
+    assert_rejected(
+        db_session,
+        otp,
+        3819,
+        "ck_otp_verifications_valid_otp_owner",
+    )
+
+
+@pytest.mark.parametrize("length", [256, 500])
+def test_patient_access_otp_long_reason(
+    db_session,
+    access_context,
+    length,
+):
+    reason = "A" * length
+
+    otp = save(
+        db_session,
+        build_otp(
+            purpose="patient_access",
+            patient_id=access_context["patient"].id,
+            doctor_id=access_context["doctor"].id,
+            session_id=access_context["session"].id,
+            hospital_id=access_context["hospital"].id,
+            access_reason=reason,
+        ),
+    )
+
+    db_session.refresh(otp)
+
+    assert otp.access_reason == reason
+    assert len(otp.access_reason) == length
+
+
+@pytest.mark.parametrize("length", [256, 500])
+def test_patient_access_grant_long_reason(
+    db_session,
+    access_context,
+    length,
+):
+    reason = "A" * length
+
+    grant = save(
+        db_session,
+        build_grant(
+            access_context,
+            access_reason=reason,
+        ),
+    )
+
+    db_session.refresh(grant)
+
+    assert grant.access_reason == reason
+    assert len(grant.access_reason) == length
