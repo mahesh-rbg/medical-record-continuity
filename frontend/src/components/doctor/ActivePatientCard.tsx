@@ -122,6 +122,15 @@ export function ActivePatientCard({
             <ArrowRight className="size-4" />
           </Link>
         )}
+        {!countdown.isExpired && (
+  <Link
+    to={`/doctor/consultations/${patient.grant_id}`}
+    className="inline-flex items-center gap-2 rounded-lg border border-teal-200 px-4 py-2 text-sm font-medium text-teal-700 hover:bg-teal-50"
+  >
+    Consultations
+    <ArrowRight className="size-4" />
+  </Link>
+)}
 
         {onRevoke && !countdown.isExpired && (
           <button

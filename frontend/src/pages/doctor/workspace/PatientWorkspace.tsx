@@ -1,11 +1,8 @@
 
 import {
   useCallback,
-  useEffect,
   useState,
 } from "react"
-
-import axios from "axios"
 
 import {
   Navigate,
@@ -70,7 +67,10 @@ import {
   workspaceModules,
 } from "./workspace-modules"
 
-const ACCESS_CHECK_INTERVAL = 15000
+
+import {
+  ConsultationAccessGuard,
+} from "@/components/doctor/consultation/ConsultationAccessGuard"
 
 function WorkspaceContent({
   grantId,
@@ -84,8 +84,6 @@ function WorkspaceContent({
   const [invalidated, setInvalidated] =
     useState(false)
 
-  const [validationError, setValidationError] =
-    useState<string | null>(null)
 
   const [contentRevision, setContentRevision] =
     useState(0)
@@ -127,116 +125,7 @@ function WorkspaceContent({
     grantHospitalId !== null &&
     grantHospitalId !== hospitalId
 
-  const shouldValidate =
-    data !== null &&
-    !invalidated &&
-    !accessDenied &&
-    !hospitalMismatch &&
-    !countdown.isExpired
-
-  useEffect(() => {
-    if (!shouldValidate) return
-
-    const controller = new AbortController()
-
-    let checking = false
-
-    async function validateAccess() {
-      if (
-        checking ||
-        controller.signal.aborted
-      ) {
-        return
-      }
-
-      checking = true
-
-      try {
-        const response =
-          await patientWorkspaceApi.getOverview(
-            grantId,
-            controller.signal,
-          )
-
-        if (controller.signal.aborted) return
-
-        if (
-          response.access.grant_id !== grantId ||
-          response.access.hospital_id !== hospitalId ||
-          response.access.remaining_seconds <= 0
-        ) {
-          invalidateWorkspace()
-          return
-        }
-
-        setValidationError(null)
-      } catch (error) {
-        if (controller.signal.aborted) return
-
-        const status = axios.isAxiosError(error)
-          ? error.response?.status
-          : undefined
-
-        if (status === 401 || status === 403) {
-          invalidateWorkspace()
-          return
-        }
-
-        setValidationError(
-          "Unable to revalidate patient access. Clinical information is temporarily hidden.",
-        )
-      } finally {
-        checking = false
-      }
-    }
-
-    const interval = window.setInterval(
-      () => void validateAccess(),
-      ACCESS_CHECK_INTERVAL,
-    )
-
-    function handleVisibilityChange() {
-      if (
-        document.visibilityState === "visible"
-      ) {
-        void validateAccess()
-      }
-    }
-
-    document.addEventListener(
-      "visibilitychange",
-      handleVisibilityChange,
-    )
-
-    window.addEventListener(
-      "focus",
-      handleVisibilityChange,
-    )
-
-    return () => {
-      controller.abort()
-
-      window.clearInterval(interval)
-
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibilityChange,
-      )
-
-      window.removeEventListener(
-        "focus",
-        handleVisibilityChange,
-      )
-    }
-  }, [
-    grantId,
-    hospitalId,
-    shouldValidate,
-    invalidateWorkspace,
-  ])
-
   function refreshWorkspace() {
-    setValidationError(null)
 
     setContentRevision(
       (previous) => previous + 1,
@@ -298,23 +187,7 @@ function WorkspaceContent({
     )
   }
 
-  if (validationError) {
-    return (
-      <div className={formStyles.notice}>
 
-        <p>{validationError}</p>
-
-        <button
-          type="button"
-          onClick={refreshWorkspace}
-          className="mt-3 underline"
-        >
-          Revalidate access
-        </button>
-
-      </div>
-    )
-  }
 
   if (!data) return null
 
@@ -456,10 +329,15 @@ export default function PatientWorkspace() {
   }
 
   return (
-    <WorkspaceContent
-      key={`${grantId}:${hospitalId}`}
-      grantId={grantId}
-      hospitalId={hospitalId}
-    />
-  )
+  <ConsultationAccessGuard grantId={grantId}>
+    {() => (
+      <WorkspaceContent
+        key={`${grantId}:${hospitalId}`}
+        grantId={grantId}
+        hospitalId={hospitalId}
+      />
+    )}
+  </ConsultationAccessGuard>
+)
+
 }

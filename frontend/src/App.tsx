@@ -1,4 +1,3 @@
-
 import { lazy, Suspense } from "react"
 
 import {
@@ -121,6 +120,25 @@ const PatientWorkspace = lazy(
 
 
 // ==================================================
+// DOCTOR CONSULTATION MODULE
+// ==================================================
+
+const Consultations = lazy(
+  () =>
+    import(
+      "@/pages/doctor/consultation/Consultations"
+    ),
+)
+
+const ConsultationWorkspace = lazy(
+  () =>
+    import(
+      "@/pages/doctor/consultation/ConsultationWorkspace"
+    ),
+)
+
+
+// ==================================================
 // APPLICATION ROUTES
 // ==================================================
 
@@ -135,7 +153,9 @@ export default function App() {
         >
           <Routes>
 
-            {/* PUBLIC ROUTES */}
+            {/* ======================================
+                PUBLIC ROUTES
+            ====================================== */}
 
             <Route
               path="/"
@@ -153,7 +173,9 @@ export default function App() {
             />
 
 
-            {/* PATIENT PORTAL */}
+            {/* ======================================
+                PATIENT PORTAL
+            ====================================== */}
 
             <Route
               element={<ProtectedRoute role="patient" />}
@@ -234,6 +256,8 @@ export default function App() {
                   element={<AccessHistory />}
                 />
 
+                {/* Patient fallback */}
+
                 <Route
                   path="*"
                   element={
@@ -247,7 +271,9 @@ export default function App() {
             </Route>
 
 
-            {/* DOCTOR PORTAL */}
+            {/* ======================================
+                DOCTOR PORTAL
+            ====================================== */}
 
             <Route
               element={<ProtectedRoute role="doctor" />}
@@ -288,10 +314,32 @@ export default function App() {
                   element={<VerifyPatient />}
                 />
 
+
+                {/* Read-only patient medical history */}
+
                 <Route
                   path="workspace/:grantId/*"
                   element={<PatientWorkspace />}
                 />
+
+
+                {/* Doctor consultation list */}
+
+                <Route
+                  path="consultations/:grantId"
+                  element={<Consultations />}
+                />
+
+
+                {/* Doctor clinical consultation workspace */}
+
+                <Route
+                  path="consultations/:grantId/:visitCode/*"
+                  element={<ConsultationWorkspace />}
+                />
+
+
+                {/* Doctor fallback */}
 
                 <Route
                   path="*"
@@ -306,7 +354,9 @@ export default function App() {
             </Route>
 
 
-            {/* FALLBACK */}
+            {/* ======================================
+                APPLICATION FALLBACK
+            ====================================== */}
 
             <Route
               path="*"

@@ -39,6 +39,8 @@ class AuditServiceError(ValueError):
 # Supported audit actions
 # ==========================================
 
+
+
 class AuditAction(StrEnum):
 
     PATIENT_LOGIN = "patient_login"
@@ -52,56 +54,64 @@ class AuditAction(StrEnum):
 
     LOGOUT = "logout"
 
-    PATIENT_ACCESS_REQUESTED = (
-        "patient_access_requested"
-    )
-
-    PATIENT_ACCESS_GRANTED = (
-        "patient_access_granted"
-    )
-
-    PATIENT_ACCESS_DENIED = (
-        "patient_access_denied"
-    )
-
-    PATIENT_ACCESS_REVOKED = (
-        "patient_access_revoked"
-    )
+    PATIENT_ACCESS_REQUESTED = "patient_access_requested"
+    PATIENT_ACCESS_GRANTED = "patient_access_granted"
+    PATIENT_ACCESS_DENIED = "patient_access_denied"
+    PATIENT_ACCESS_REVOKED = "patient_access_revoked"
 
     PATIENT_REGISTERED = "patient_registered"
 
-    MEDICAL_RECORD_VIEWED = (
-        "medical_record_viewed"
-    )
+    HOSPITAL_VISIT_CREATED = "hospital_visit_created"
+    HOSPITAL_VISIT_VIEWED = "hospital_visit_viewed"
+    HOSPITAL_VISIT_UPDATED = "hospital_visit_updated"
+    HOSPITAL_VISIT_CANCELLED = "hospital_visit_cancelled"
+    HOSPITAL_VISIT_COMPLETED = "hospital_visit_completed"
 
-    MEDICAL_RECORD_CREATED = (
-        "medical_record_created"
-    )
+    VITAL_SIGN_CREATED = "vital_sign_created"
+    VITAL_SIGN_VIEWED = "vital_sign_viewed"
 
-    MEDICAL_RECORD_UPDATED = (
-        "medical_record_updated"
-    )
+    MEDICAL_RECORD_VIEWED = "medical_record_viewed"
+    MEDICAL_RECORD_CREATED = "medical_record_created"
+    MEDICAL_RECORD_UPDATED = "medical_record_updated"
+    MEDICAL_RECORD_FINALIZED = "medical_record_finalized"
+    MEDICAL_RECORD_AMENDED = "medical_record_amended"
+    MEDICAL_RECORD_ARCHIVED = "medical_record_archived"
 
-    MEDICAL_RECORD_FINALIZED = (
-        "medical_record_finalized"
-    )
+    AUTHORIZATION_DENIED = "authorization_denied"
+    CSRF_VALIDATION_FAILED = "csrf_validation_failed"
 
-    MEDICAL_RECORD_AMENDED = (
-        "medical_record_amended"
-    )
+    PRESCRIPTION_CREATED = "prescription_created"
+    PRESCRIPTION_VIEWED = "prescription_viewed"
+    PRESCRIPTION_UPDATED = "prescription_updated"
+    PRESCRIPTION_ISSUED = "prescription_issued"
+    PRESCRIPTION_CANCELLED = "prescription_cancelled"
 
-    MEDICAL_RECORD_ARCHIVED = (
-        "medical_record_archived"
-    )
+    LAB_REPORT_ORDERED = "lab_report_ordered"
+    LAB_REPORT_VIEWED = "lab_report_viewed"
+    LAB_REPORT_UPDATED = "lab_report_updated"
+    LAB_SAMPLE_COLLECTED = "lab_sample_collected"
+    LAB_REPORT_PROCESSING = "lab_report_processing"
+    LAB_REPORT_COMPLETED = "lab_report_completed"
+    LAB_REPORT_CANCELLED = "lab_report_cancelled"
 
-    AUTHORIZATION_DENIED = (
-        "authorization_denied"
-    )
-
-    CSRF_VALIDATION_FAILED = (
-        "csrf_validation_failed"
-    )
-
+    CARE_TARGETS_VIEWED = "care_targets_viewed"
+    REFERRAL_CREATED = "referral_created"
+    REFERRAL_VIEWED = "referral_viewed"
+    REFERRAL_ACCEPTED = "referral_accepted"
+    REFERRAL_DECLINED = "referral_declined"
+    REFERRAL_CANCELLED = "referral_cancelled"
+    REFERRAL_COMPLETED = "referral_completed"
+    FOLLOW_UP_CREATED = "follow_up_created"
+    FOLLOW_UP_VIEWED = "follow_up_viewed"
+    FOLLOW_UP_CANCELLED = "follow_up_cancelled"
+    FOLLOW_UP_COMPLETED = "follow_up_completed"
+    APPOINTMENT_CREATED = "appointment_created"
+    APPOINTMENT_VIEWED = "appointment_viewed"
+    APPOINTMENT_CONFIRMED = "appointment_confirmed"
+    APPOINTMENT_CHECKED_IN = "appointment_checked_in"
+    APPOINTMENT_COMPLETED = "appointment_completed"
+    APPOINTMENT_CANCELLED = "appointment_cancelled"
+    APPOINTMENT_NO_SHOW = "appointment_no_show"
 
 # ==========================================
 # Allowed resource types

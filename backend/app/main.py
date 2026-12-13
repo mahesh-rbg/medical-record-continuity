@@ -48,6 +48,34 @@ from app.routers.patient_workspace import (
     router as patient_workspace_router,
 )
 
+from app.routers.clinical_visit import (
+    router as clinical_visit_router,
+)
+
+from app.routers.clinical_vital import (
+    router as clinical_vital_router,
+)
+
+from app.routers.clinical_record import (
+    router as clinical_record_router,
+)
+
+from app.routers.clinical_prescription import (
+    router as clinical_prescription_router,
+)
+
+from app.routers.clinical_lab import (
+    router as clinical_lab_router,
+)
+
+from app.routers.clinical_finalization import (
+    router as clinical_finalization_router,
+)
+
+from app.routers.clinical_appointments import router as clinical_appointments_router
+from app.routers.clinical_care import (
+    router as clinical_care_router,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +110,14 @@ app.include_router(patient_care_router)
 app.include_router(doctor_router)
 app.include_router(patient_registration_router)
 app.include_router(patient_workspace_router)
+app.include_router(clinical_visit_router)
+app.include_router(clinical_vital_router)
+app.include_router(clinical_record_router)
+app.include_router(clinical_prescription_router)
+app.include_router(clinical_lab_router)
+app.include_router(clinical_finalization_router)
+app.include_router(clinical_care_router)
+app.include_router(clinical_appointments_router)
 
 @app.get("/")
 def root():

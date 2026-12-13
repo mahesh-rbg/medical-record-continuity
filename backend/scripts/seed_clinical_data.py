@@ -26,6 +26,10 @@ from app.models import (
 )
 
 
+from app.services.record_version_service import (
+    create_record_version,
+)
+
 SEED_PREFIX = "DEMOCL"
 
 
@@ -246,6 +250,7 @@ def seed_clinical_data(
     counts = {
         "hospital_visits": 0,
         "medical_records": 0,
+        "record_versions": 0,
         "vital_signs": 0,
         "prescriptions": 0,
         "prescription_items": 0,
@@ -313,7 +318,7 @@ def seed_clinical_data(
 
             counts["hospital_visits"] += 1
 
-            save(
+            record = save(
                 db,
                 MedicalRecord,
                 record_code=code("REC", visit_number),
@@ -356,6 +361,17 @@ def seed_clinical_data(
                 is_archived=False,
             )
 
+            db.refresh(record)
+
+            create_record_version(
+                db,
+                record=record,
+                doctor_id=doctor.id,
+                change_type="created",
+                change_reason="Initial fictional seed baseline",
+            )
+
+            counts["record_versions"] += 1
             counts["medical_records"] += 1
 
             # Primary vital sign measurement.
@@ -843,7 +859,7 @@ def main():
 
             total = sum(counts.values())
 
-            if total != 138:
+            if total != 153:
                 raise RuntimeError(
                     f"Unexpected seed count: {total}"
                 )
